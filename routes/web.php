@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\RoomController;
+use App\Http\Controllers\BookingController;
 
 Route::get('/', function () {
     return redirect('/login');
@@ -22,5 +23,7 @@ Route::middleware(['auth', 'role:admin_resto'])->group(function () {
 
 // Grup khusus Customer
 Route::middleware(['auth', 'role:customer'])->group(function () {
-    // Nanti tambahkan route bookings, favorites, dan ratings di sini
+   Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
+    Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+    Route::delete('/bookings/{booking}', [BookingController::class, 'destroy'])->name('bookings.destroy'); 
 });
