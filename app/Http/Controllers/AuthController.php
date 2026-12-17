@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers;
 
 use App\Models\User;
@@ -19,12 +20,20 @@ class AuthController extends Controller
     {
         $credentials = $request->validate([
             'email' => 'required|email',
-            'password' => 'required'
+            'password' => 'required',
         ]);
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
-            return redirect()->intended('/menus')->with('success', 'Berhasil login!');
+
+            $user = Auth::user();
+
+            if ($user->role === 'admin_resto') {
+                return redirect()->intended('/menus')->with('success', 'Berhasil login sebagai Admin Resto!');
+            }
+
+            // Arahkan customer ke /bookings jika route-nya sudah ada, atau '/' sementara
+            return redirect()->intended('/bookings')->with('success', 'Berhasil login!');
         }
 
         return back()->withErrors([

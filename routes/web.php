@@ -13,7 +13,14 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-Route::middleware('auth')->group(function (){
+// Grup khusus Admin Resto
+Route::middleware(['auth', 'role:admin_resto'])->group(function () {
     Route::resource('menus', MenuController::class);
-    Route::resource('rooms',RoomController::class);
+    Route::resource('rooms', RoomController::class);
+    // Nanti Hani tinggal tambahkan route tables di sini
+});
+
+// Grup khusus Customer
+Route::middleware(['auth', 'role:customer'])->group(function () {
+    // Nanti tambahkan route bookings, favorites, dan ratings di sini
 });
