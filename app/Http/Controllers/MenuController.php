@@ -9,13 +9,18 @@ use Illuminate\Http\Request;
 class MenuController extends Controller
 {
     // 1. READ (nampilin semua data)
-    public function index()
+    public function index(Request $request)
     {
         $menus = Menu::all();
+
+        if ($request->wantsJson()) {
+            return response()->json(['data' => $menus]);
+        }
+
         return view('menus.index', compact('menus'));
     }
 
-    // 2. CREATE (nambahin data baru)
+    //2. CREATE
     public function create()
     {
         return view('menus.create');
@@ -24,14 +29,22 @@ class MenuController extends Controller
     // 3. STORE (nyimpen data baru ke database)
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nama_menu' => 'required|string|max:255',
-            'kategori' => 'required|string',
-            'harga' => 'required|integer',
+            'kategori' => 'required|string|max:255',
+            'harga' => 'required|integer|min:0',
             'deskripsi' => 'nullable|string',
+            'status' => 'required|in:tersedia,habis',
         ]);
 
-        Menu::create($request->all());
+        $menu = Menu::create($validated);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message' => 'Menu berhasil ditambahkan!',
+                'data' => $menu,
+            ], 201);
+        }
 
         return redirect()->route('menus.index')->with('success', 'Menu berhasil ditambahkan!');
     }
@@ -45,22 +58,35 @@ class MenuController extends Controller
     // 5. UPDATE data di database
     public function update(Request $request, Menu $menu)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nama_menu' => 'required|string|max:255',
-            'kategori' => 'required|string',
-            'harga' => 'required|integer',
+            'kategori' => 'required|string|max:255',
+            'harga' => 'required|integer|min:0',
             'deskripsi' => 'nullable|string',
+            'status' => 'required|in:tersedia,habis',
         ]);
 
-        $menu->update($request->all());
+        $menu->update($validated);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message' => 'Menu berhasil diperbarui!',
+                'data' => $menu->fresh(),
+            ]);
+        }
 
         return redirect()->route('menus.index')->with('success', 'Menu berhasil diperbarui!');
     }
 
     // 6. DELETE data dari database
-    public function destroy(Menu $menu)
+    public function destroy(Request $request, Menu $menu)
     {
         $menu->delete();
+
+        if ($request->wantsJson()) {
+            return response()->json(['message' => 'Menu berhasil dihapus!']);
+        }
+
         return redirect()->route('menus.index')->with('success', 'Menu berhasil dihapus!');
     }
 }
