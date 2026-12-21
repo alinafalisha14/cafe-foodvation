@@ -1,0 +1,152 @@
+@extends('rooms.layout')
+
+@section('content')
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="mb-0">Beranda Restoran</h3>
+            <small class="text-muted">Halo, {{ auth()->user()->name }} — pilih restoran untuk melihat meja & ruangan.</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ route('bookings.index') }}" class="btn btn-outline-primary btn-sm">Riwayat Booking</a>
+            <form action="{{ route('logout') }}" method="POST" class="d-inline">
+                @csrf
+                <button type="submit" class="btn btn-outline-danger btn-sm">Logout</button>
+            </form>
+        </div>
+    </div>
+
+    {{-- 1. CARD RESTORAN --}}
+    <div class="row mb-4">
+        <div class="col-md-6 col-lg-5">
+            <div id="restoCard" class="card shadow-sm border-primary" style="cursor: pointer;" onclick="toggleChoices()">
+                <div class="card-body">
+                    <span class="badge bg-primary mb-2">Restoran</span>
+                    <h4 class="card-title mb-1">Cafe Foodvation</h4>
+                    <p class="card-text text-muted mb-2">
+                        Klik card ini untuk melihat pilihan meja dan ruangan yang tersedia.
+                    </p>
+                    <small class="text-primary fw-semibold">Klik untuk tampilkan meja & ruangan →</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- 2. AREA MEJA & RUANGAN (MUNCUL SAAT CARD RESTORAN DIKLIK) --}}
+    <div id="choicesSection" style="display: none;">
+        <hr class="my-4">
+
+        {{-- 2 CARD MEJA --}}
+        <h5 class="mb-3">Pilihan Meja (2 Card)</h5>
+        <div class="row g-3 mb-4">
+            @if ($tables->count() > 0)
+                @foreach ($tables->take(2) as $table)
+                    @php
+                        $namaMeja = $table->name ?? $table->nama_meja ?? $table->nomor_meja ?? ('Meja #' . $table->id);
+                        $kapasitasMeja = $table->capacity ?? $table->kapasitas ?? 2;
+                    @endphp
+                    <div class="col-md-6">
+                        <a href="{{ route('bookings.index', ['table_label' => $namaMeja, 'choice_name' => $namaMeja]) }}"
+                           class="text-decoration-none text-dark">
+                            <div class="card h-100 border-0 shadow-sm">
+                                <div class="card-body">
+                                    <span class="badge bg-secondary mb-2">Meja</span>
+                                    <h5 class="card-title mb-1">{{ $namaMeja }}</h5>
+                                    <p class="card-text text-muted mb-0">Kapasitas: {{ $kapasitasMeja }} orang • Klik untuk booking</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                @endforeach
+            @else
+                <div class="col-md-6">
+                    <a href="{{ route('bookings.index', ['table_label' => 'Meja A1', 'choice_name' => 'Meja A1']) }}"
+                       class="text-decoration-none text-dark">
+                        <div class="card h-100 border-0 shadow-sm">
+                            <div class="card-body">
+                                <span class="badge bg-secondary mb-2">Meja</span>
+                                <h5 class="card-title mb-1">Meja A1</h5>
+                                <p class="card-text text-muted mb-0">Area dekat jendela • 2 orang • Klik untuk booking</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-6">
+                    <a href="{{ route('bookings.index', ['table_label' => 'Meja B2', 'choice_name' => 'Meja B2']) }}"
+                       class="text-decoration-none text-dark">
+                        <div class="card h-100 border-0 shadow-sm">
+                            <div class="card-body">
+                                <span class="badge bg-secondary mb-2">Meja</span>
+                                <h5 class="card-title mb-1">Meja B2</h5>
+                                <p class="card-text text-muted mb-0">Area tengah santai • 4 orang • Klik untuk booking</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            @endif
+        </div>
+
+        {{-- 2 CARD RUANGAN --}}
+        <h5 class="mb-3">Pilihan Ruangan (2 Card)</h5>
+        <div class="row g-3">
+            @if ($rooms->count() > 0)
+                @foreach ($rooms->take(2) as $room)
+                    @php
+                        $namaRuangan = $room->name ?? $room->nama_ruangan ?? ('Ruangan #' . $room->id);
+                        $kapasitasRuangan = $room->capacity ?? $room->kapasitas ?? null;
+                    @endphp
+                    <div class="col-md-6">
+                        <a href="{{ route('bookings.index', ['room_id' => $room->id, 'choice_name' => $namaRuangan]) }}"
+                           class="text-decoration-none text-dark">
+                            <div class="card h-100 border-0 shadow-sm">
+                                <div class="card-body">
+                                    <span class="badge bg-success mb-2">Ruangan</span>
+                                    <h5 class="card-title mb-1">{{ $namaRuangan }}</h5>
+                                    <p class="card-text text-muted mb-0">
+                                        @if ($kapasitasRuangan)
+                                            Kapasitas: {{ $kapasitasRuangan }} orang •
+                                        @endif
+                                        Klik untuk booking
+                                    </p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                @endforeach
+            @else
+                <div class="col-md-6">
+                    <a href="{{ route('bookings.index', ['choice_name' => 'VIP Room 1']) }}"
+                       class="text-decoration-none text-dark">
+                        <div class="card h-100 border-0 shadow-sm">
+                            <div class="card-body">
+                                <span class="badge bg-success mb-2">Ruangan</span>
+                                <h5 class="card-title mb-1">VIP Room 1</h5>
+                                <p class="card-text text-muted mb-0">Ruangan privat ber-AC • Klik untuk booking</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-6">
+                    <a href="{{ route('bookings.index', ['choice_name' => 'Meeting Lounge']) }}"
+                       class="text-decoration-none text-dark">
+                        <div class="card h-100 border-0 shadow-sm">
+                            <div class="card-body">
+                                <span class="badge bg-success mb-2">Ruangan</span>
+                                <h5 class="card-title mb-1">Meeting Lounge</h5>
+                                <p class="card-text text-muted mb-0">Cocok untuk kumpul & diskusi • Klik untuk booking</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            @endif
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleChoices() {
+        const section = document.getElementById('choicesSection');
+        section.style.display = section.style.display === 'none' ? 'block' : 'none';
+    }
+</script>
+@endsection

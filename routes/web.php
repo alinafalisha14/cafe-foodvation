@@ -5,34 +5,36 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\RoomController;
-
 use App\Http\Controllers\BookingController;
-
+use App\Http\Controllers\CustomerHomeController;
 use App\Http\Controllers\KelolaMejaController;
-
 
 Route::get('/', function () {
     if (! auth()->check()) {
         return redirect()->route('login');
     }
-    
-    return auth()->user()->role === 'admin_resto'
+
+    $role = strtolower(trim((string) auth()->user()->role));
+
+    return $role === 'admin_resto'
         ? redirect()->route('dashboard')
-        : redirect()->route('bookings.index');
+        : redirect()->route('pelanggan.home');
 });
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// Grup khusus Customer
-Route::middleware(['auth', 'role:customer'])->group(function () {
+// Grup khusus Pelanggan
+Route::middleware(['auth', 'role:pelanggan'])->group(function () {
+    Route::get('/pelanggan/home', [CustomerHomeController::class, 'index'])->name('pelanggan.home');
     Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
-    Route::delete('/bookings/{booking}', [BookingController::class, 'destroy'])->name('bookings.destroy'); 
+    Route::delete('/bookings/{booking}', [BookingController::class, 'destroy'])->name('bookings.destroy');
 });
 
-Route::middleware(['auth', 'admin.resto'])->group(function (){
+// Grup khusus Admin Resto
+Route::middleware(['auth', 'admin.resto'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('/menus', [MenuController::class, 'index'])->name('menus.index');
@@ -49,11 +51,10 @@ Route::middleware(['auth', 'admin.resto'])->group(function (){
     Route::get('/rooms/{room}/edit', [RoomController::class, 'edit'])->name('rooms.edit');
     Route::put('/rooms/{room}', [RoomController::class, 'update'])->name('rooms.update');
 
-    Route::get('kelola-mejas', [KelolaMejaController::class, 'index'])->name('kelola-mejas.index');
-    Route::post('kelola-mejas', [KelolaMejaController::class, 'store'])->name('kelola-mejas.store');
+    Route::get('/kelola-mejas', [KelolaMejaController::class, 'index'])->name('kelola-mejas.index');
+    Route::post('/kelola-mejas', [KelolaMejaController::class, 'store'])->name('kelola-mejas.store');
     Route::get('/kelola-mejas/create', [KelolaMejaController::class, 'create'])->name('kelola-mejas.create');
-    Route::delete('kelola-mejas/{kelolaMeja}', [KelolaMejaController::class, 'destroy'])->name('kelola-mejas.destroy');
+    Route::delete('/kelola-mejas/{kelolaMeja}', [KelolaMejaController::class, 'destroy'])->name('kelola-mejas.destroy');
     Route::get('/kelola-mejas/{kelolaMeja}/edit', [KelolaMejaController::class, 'edit'])->name('kelola-mejas.edit');
     Route::put('/kelola-mejas/{kelolaMeja}', [KelolaMejaController::class, 'update'])->name('kelola-mejas.update');
-
 });

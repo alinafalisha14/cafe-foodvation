@@ -24,6 +24,12 @@
         </div>
     @endif
 
+    @if (!empty($selectedChoiceName))
+    <div class="alert alert-info">
+        Pilihan terpilih: <strong>{{ $selectedChoiceName }}</strong>. Silakan lengkapi detail booking di bawah ini.
+    </div>
+@endif
+
     {{-- Form Input Booking (POST) --}}
     <div class="card mb-4">
         <div class="card-header">Buat Booking Baru</div>

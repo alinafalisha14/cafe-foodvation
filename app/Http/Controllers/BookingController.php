@@ -6,20 +6,33 @@ use App\Models\Booking;
 use App\Models\Room;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class BookingController extends Controller
 {
     // GET /bookings - Menampilkan daftar booking customer & form input
-    public function index()
+    public function index(Request $request)
     {
         $bookings = Booking::with('room')
             ->where('user_id', Auth::id())
             ->latest()
             ->get();
 
-        $rooms = class_exists(Room::class) ? Room::all() : collect();
+        $rooms = class_exists(Room::class) && Schema::hasTable('rooms')
+            ? Room::all()
+            : collect();
 
-        return view('bookings.index', compact('bookings', 'rooms'));
+        $selectedRoomId = $request->query('room_id');
+        $selectedTableLabel = $request->query('table_label');
+        $selectedChoiceName = $request->query('choice_name');
+
+        return view('bookings.index', compact(
+            'bookings',
+            'rooms',
+            'selectedRoomId',
+            'selectedTableLabel',
+            'selectedChoiceName'
+        ));
     }
 
     // POST /bookings - Menyimpan booking baru
