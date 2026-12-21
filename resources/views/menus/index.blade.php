@@ -27,13 +27,16 @@
                 </thead>
                 <tbody>
                     @forelse($menus as $menu)
+                    @php
+                        $status = strtolower(trim((string) ($menu->status ?? 'tersedia')));
+                    @endphp
                     <tr>
                         <td class="ps-4">{{ $loop->iteration }}</td>
                         <td class="fw-semibold">{{ $menu->nama_menu }}</td>
                         <td>{{ $menu->kategori }}</td>
                         <td>Rp {{ number_format($menu->harga, 0, ',', '.') }}</td>
                         <td>
-                            @if (($menu->status ?? 'tersedia') === 'tersedia')
+                            @if ($status === 'tersedia')
                                 <span class="badge bg-success-subtle text-success border border-success-subtle">Tersedia</span>
                             @else
                                 <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Habis</span>
