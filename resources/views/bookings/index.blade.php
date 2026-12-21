@@ -9,9 +9,12 @@
 
 <div class="container py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             <a href="{{ route('pelanggan.home') }}" class="btn btn-outline-secondary btn-sm">
                 ← Kembali ke Beranda
+            </a>
+            <a href="{{ route('reviews.index') }}" class="btn btn-outline-primary btn-sm">
+                Riwayat Booking
             </a>
             <h3 class="mb-0">Booking Saya</h3>
         </div>
@@ -190,58 +193,6 @@
                     <a href="{{ route('pelanggan.home') }}" class="btn btn-outline-secondary">Kembali</a>
                 </div>
             </form>
-        </div>
-    </div>
-
-    {{-- Daftar Booking (GET & DELETE) --}}
-    <div class="card shadow-sm">
-        <div class="card-header fw-semibold">Riwayat Booking Saya</div>
-        <div class="card-body table-responsive">
-            <table class="table table-bordered table-striped align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Pemesan</th>
-                        <th>Lokasi / Ruangan</th>
-                        <th>Tanggal</th>
-                        <th>Jam</th>
-                        <th>Orang</th>
-                        <th>Status</th>
-                        <th>Catatan</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($bookings as $index => $booking)
-                        @php
-                            $lokasi = $booking->room->name
-                                ?? $booking->room->nama_ruangan
-                                ?? (preg_match('/\[(Meja|Pilihan):\s*([^\]]+)\]/', (string) $booking->catatan, $m) ? $m[2] : '-');
-                        @endphp
-                        <tr>
-                            <td>{{ $index + 1 }}</td>
-                            <td>{{ $booking->nama_pemesan }}</td>
-                            <td>{{ $lokasi }}</td>
-                            <td>{{ $booking->tanggal_booking }}</td>
-                            <td>{{ substr($booking->jam_mulai, 0, 5) }} - {{ substr($booking->jam_selesai, 0, 5) }}</td>
-                            <td>{{ $booking->jumlah_orang }}</td>
-                            <td><span class="badge bg-secondary">{{ $booking->status }}</span></td>
-                            <td>{{ $booking->catatan ?? '-' }}</td>
-                            <td>
-                                <form action="{{ route('bookings.destroy', $booking->id) }}" method="POST" onsubmit="return confirm('Hapus booking ini?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="9" class="text-center text-muted">Belum ada data booking.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
         </div>
     </div>
 </div>

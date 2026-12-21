@@ -30,4 +30,9 @@ class Booking extends Model
     {
         return $this->belongsTo(Room::class);
     }
+
+    public function review()
+    {
+        return $this->hasOne(\App\Models\Review::class);
+    }
 }
