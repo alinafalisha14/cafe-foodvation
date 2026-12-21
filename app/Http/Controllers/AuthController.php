@@ -2,15 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
     // Tampilkan form login
-    public function showLogin()
+    public function showLogin(Request $request)
     {
         return view('auth.login');
     }
@@ -23,30 +21,46 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
+
         if (Auth::attempt($credentials)) {
-            $request->session()->regenerate();
-
-            $user = Auth::user();
-
-            if ($user->role === 'admin_resto') {
-                return redirect()->intended('/menus')->with('success', 'Berhasil login sebagai Admin Resto!');
+            if ($request->wantsJson()) {
+                return response()->json(['message' => 'Email atau password salah.'], 401);
             }
 
-            // Arahkan customer ke /bookings jika route-nya sudah ada, atau '/' sementara
-            return redirect()->intended('/bookings')->with('success', 'Berhasil login!');
+            return back()->withErrors(['email' => 'Email atau password salah.']);
+        }
+        
+        $request->session()->regenerate();
+        $user = Auth::user();
+
+        $redirectTo = match ($user->role){
+            'admin_resto' => route('dashboard'),
+            'customer' => route('home'),
+            default => route('home'),
+        };
+        
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message' => 'Berhasil login!',
+                'user' => $user,
+                'redirect_to' => $redirectTo,
+            ]);
         }
 
-        return back()->withErrors([
-            'email' => 'Email atau password salah.',
-        ]);
+        return redirect()->intended($redirectTo)->with('success', 'Berhasil login!');
     }
 
-    // Proses logout
+    // Proses logoutgit
     public function logout(Request $request)
     {
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        if ($request->wantsJson()) {
+            return response()->json(['message' => 'Berhasil logout.']);
+        }
+        
         return redirect('/login');
     }
 }
