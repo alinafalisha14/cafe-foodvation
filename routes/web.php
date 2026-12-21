@@ -5,6 +5,7 @@ use App\Http\Controllers\MenuController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\CustomerHomeController;
 
 Route::get('/', function () {
     return redirect('/login');
@@ -18,12 +19,14 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware(['auth', 'role:admin_resto'])->group(function () {
     Route::resource('menus', MenuController::class);
     Route::resource('rooms', RoomController::class);
-    // Nanti Hani tinggal tambahkan route tables di sini
+    // [TODO - TANYA HANI] Tambahkan route tables dan homepage admin di sini
 });
 
-// Grup khusus Customer
-Route::middleware(['auth', 'role:customer'])->group(function () {
-   Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
+// Grup khusus Pelanggan (disamakan dengan role di AuthController & routes/api.php)
+Route::middleware(['auth', 'role:pelanggan'])->group(function () {
+    Route::get('/pelanggan/home', [CustomerHomeController::class, 'index'])->name('pelanggan.home');
+
+    Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
-    Route::delete('/bookings/{booking}', [BookingController::class, 'destroy'])->name('bookings.destroy'); 
+    Route::delete('/bookings/{booking}', [BookingController::class, 'destroy'])->name('bookings.destroy');
 });

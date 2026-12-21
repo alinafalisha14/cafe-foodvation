@@ -9,13 +9,13 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    // Tampilkan form login
+    // Tampilkan form login (web)
     public function showLogin()
     {
         return view('auth.login');
     }
 
-    // Proses login web
+    // Proses login web (web - session)
     public function login(Request $request)
     {
         $credentials = $request->validate([
@@ -27,18 +27,35 @@ class AuthController extends Controller
             $request->session()->regenerate();
 
             $user = Auth::user();
+            $role = strtolower(trim((string) $user->role));
 
-            if ($user->role === 'admin_resto') {
+
+            // DISINI TANYA HANI, samain nilai role admin di db/seeder & rolemiddleware
+            if ($role === 'admin_resto') {
+                // TANYA HANI, di sini ganti /menus ke route homepage punya hani yg udah jadi
                 return redirect()->intended('/menus')->with('success', 'Berhasil login sebagai Admin Resto!');
             }
 
-            // Arahkan customer ke /bookings jika route-nya sudah ada, atau '/' sementara
-            return redirect()->intended('/bookings')->with('success', 'Berhasil login!');
+            if ($role === 'pelanggan') {
+                return redirect()->intended('/pelanggan/home')
+                ->with('success', 'Berhasil login!');
+            }
+
+            // fallback kalo role di db ga dikenali
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect('/login')->withErrors([
+                'email' => 'Role akun tidak valid',
+            ]);
         }
 
-        return back()->withErrors([
-            'email' => 'Email atau password salah.',
-        ]);
+        return back()
+            ->withInput($request->only('email'))
+            ->withErrors([
+                'email' => 'Email atau password salah.',
+            ]);
     }
 
     // Proses logout
@@ -48,5 +65,62 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
         return redirect('/login');
+    }
+
+    // API
+    public function apiLogin(Request $request)
+    {
+        $credentials = $request->validate([
+            'email' => ['required','email'],
+            'password' => ['required'],
+        ]);
+
+        $user = User::where('email', $credentials['email'])->first();
+
+        if (!$user || !Hash::check($credentials['password'], $user->password)) {
+            return response()->json([
+                'message' => 'Email atau password salah.',
+            ], 401);
+        }
+
+        $role = $this->normalizeRole($user->role);
+
+        // samain nama role adminnya ke hani
+        if (!in_array($role, ['admin_resto','pelanggan'], true)) {
+            return response()->json([
+                'message' => 'Role akun tidak valid.',
+            ], 403);
+        }
+
+        // hapus token lama dg nama sama biar di postman ga numpuk
+        $user->tokens()->where('name', 'postman')->delete();
+
+        $token = $user->createToken('postman')->plainTextToken;
+
+        return response()->json([
+            'message' => 'Login berhasil!',
+            'token_type' => 'Bearer',
+            'token' => $token,
+            'user' => [
+                'id'=> $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $role,
+            ],
+        ], 200);
+    }
+
+    public function apiLogout(Request $request)
+    {
+        $request->user()?->currentAccessToken()?->delete();
+
+        return response()->json([
+            'message' => 'Logout berhasil!',
+        ], 200);
+    }
+
+    private function normalizeRole(mixed $role): string
+    {
+        return strtolower(trim((string) $role));
     }
 }

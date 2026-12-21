@@ -1,1 +1,51 @@
 <?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookingController;
+use App\Http\Controllers\MenuController;
+use App\Http\Controllers\RoomController;
+use Illuminate\Support\Facades\Route;
+
+// Auth API (publik)
+Route::post('/login', [AuthController::class, 'apiLogin']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'apiLogout']);
+
+    // Role Pelanggan (kamu: 3 endpoint x 3 method = 9)
+    Route::middleware('role:pelanggan')->group(function () {
+        // 1. Bookings
+        Route::get('/bookings', [BookingController::class, 'index']);
+        Route::post('/bookings', [BookingController::class, 'store']);
+        Route::delete('/bookings/{id}', [BookingController::class, 'destroy']);
+
+        // 2. Favorites (TODO: sesuaikan nama controller/method kamu)
+        Route::get('/favorites', [BookingController::class, 'favoritesIndex']);
+        Route::post('/favorites', [BookingController::class, 'favoritesStore']);
+        Route::delete('/favorites/{id}', [BookingController::class, 'favoritesDestroy']);
+
+        // 3. Reviews (TODO: sesuaikan nama controller/method review kamu)
+        Route::get('/reviews', [BookingController::class, 'reviewsIndex']);
+        Route::post('/reviews', [BookingController::class, 'reviewsStore']);
+        Route::put('/reviews/{id}', [BookingController::class, 'reviewsUpdate']);
+    });
+
+    // Role Admin Resto (Hani: 3 endpoint x 3 method = 9)
+    // [TODO - TANYA HANI] Pastikan nilai role di middleware sama dengan DB/seeder ('admin_resto')
+    Route::middleware('role:admin_resto')->group(function () {
+        // 1. Menus
+        Route::get('/menus', [MenuController::class, 'index']);
+        Route::post('/menus', [MenuController::class, 'store']);
+        Route::put('/menus/{id}', [MenuController::class, 'update']);
+
+        // 2. Rooms
+        Route::get('/rooms', [RoomController::class, 'index']);
+        Route::post('/rooms', [RoomController::class, 'store']);
+        Route::put('/rooms/{id}', [RoomController::class, 'update']);
+
+        // 3. Tables (TODO: sesuaikan nama controller/method meja milik Hani)
+        Route::get('/tables', [RoomController::class, 'tablesIndex']);
+        Route::post('/tables', [RoomController::class, 'tablesStore']);
+        Route::delete('/tables/{id}', [RoomController::class, 'tablesDestroy']);
+    });
+});
