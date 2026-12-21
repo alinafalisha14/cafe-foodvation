@@ -2,13 +2,16 @@
 
 @section('content')
 <div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
             <h3 class="mb-0">Beranda Restoran</h3>
-            <small class="text-muted">Halo, {{ auth()->user()->name }} — pilih restoran untuk melihat meja & ruangan.</small>
+            <small class="text-muted">
+                Halo, {{ auth()->user()?->name ?? 'Pelanggan' }} — pilih restoran untuk melihat meja & ruangan.
+            </small>
         </div>
         <div class="d-flex gap-2">
-            <a href="{{ route('bookings.index') }}" class="btn btn-outline-primary btn-sm">Riwayat Booking</a>
+            <a href="{{ route('favorites.index') }}" class="btn btn-outline-warning btn-sm">Favorit Saya</a>
+            <a href="{{ route('reviews.index') }}" class="btn btn-outline-primary btn-sm">Riwayat Booking</a>
             <form action="{{ route('logout') }}" method="POST" class="d-inline">
                 @csrf
                 <button type="submit" class="btn btn-outline-danger btn-sm">Logout</button>
@@ -16,25 +19,64 @@
         </div>
     </div>
 
-    {{-- 1. CARD RESTORAN --}}
-    <div class="row mb-4">
-        <div class="col-md-6 col-lg-5">
-            <div id="restoCard" class="card shadow-sm border-primary" style="cursor: pointer;" onclick="toggleChoices()">
-                <div class="card-body">
-                    <span class="badge bg-primary mb-2">Restoran</span>
-                    <h4 class="card-title mb-1">Cafe Foodvation</h4>
-                    <p class="card-text text-muted mb-2">
-                        Klik card ini untuk melihat pilihan meja dan ruangan yang tersedia.
-                    </p>
-                    <small class="text-primary fw-semibold">Klik untuk tampilkan meja & ruangan →</small>
+    @if (session('success'))
+        <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+
+    {{-- 1. 2 CARD RESTORAN --}}
+    <div class="row g-3 mb-4">
+        @foreach ($restaurants as $index => $resto)
+            @php
+                $fav = $favoritesByName->get($resto['name']);
+            @endphp
+            <div class="col-md-6">
+                <div class="card h-100 shadow-sm {{ $fav ? 'border-warning' : 'border-primary' }}">
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <div
+                            role="button"
+                            tabindex="0"
+                            style="cursor: pointer;"
+                            onclick="toggleChoices('{{ $resto['name'] }}')"
+                        >
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge bg-primary">Restoran {{ $index + 1 }}</span>
+                                @if ($fav)
+                                    <span class="badge bg-warning text-dark">★ Favorit</span>
+                                @endif
+                            </div>
+                            <h4 class="card-title mb-1">{{ $resto['name'] }}</h4>
+                            <p class="card-text text-muted mb-2">{{ $resto['desc'] }}</p>
+                            <small class="text-primary fw-semibold">Klik untuk tampilkan meja & ruangan →</small>
+                        </div>
+
+                        <div class="mt-3 pt-2 border-top">
+                            @if ($fav)
+                                <form action="{{ route('favorites.destroy', $fav->id) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-warning">★ Hapus Favorit</button>
+                                </form>
+                            @else
+                                <form action="{{ route('favorites.store') }}" method="POST" class="d-inline">
+                                    @csrf
+                                    <input type="hidden" name="restaurant_name" value="{{ $resto['name'] }}">
+                                    <input type="hidden" name="restaurant_desc" value="{{ $resto['desc'] }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">☆ Favoritkan</button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
+        @endforeach
     </div>
 
     {{-- 2. AREA MEJA & RUANGAN (MUNCUL SAAT CARD RESTORAN DIKLIK) --}}
     <div id="choicesSection" style="display: none;">
         <hr class="my-4">
+        <div class="alert alert-light border mb-3">
+            Menampilkan meja & ruangan untuk: <strong id="selectedRestoTitle">Restoran</strong>
+        </div>
 
         {{-- 2 CARD MEJA --}}
         <h5 class="mb-3">Pilihan Meja (2 Card)</h5>
@@ -44,15 +86,20 @@
                     @php
                         $namaMeja = $table->name ?? $table->nama_meja ?? $table->nomor_meja ?? ('Meja #' . $table->id);
                         $kapasitasMeja = $table->capacity ?? $table->kapasitas ?? 2;
+                        $tableParams = ['table_label' => $namaMeja, 'choice_name' => $namaMeja];
+                        if (isset($table->id)) {
+                            $tableParams['table_id'] = $table->id;
+                        }
                     @endphp
                     <div class="col-md-6">
-                        <a href="{{ route('bookings.index', ['table_label' => $namaMeja, 'choice_name' => $namaMeja]) }}"
-                           class="text-decoration-none text-dark">
+                        <a href="{{ route('bookings.index', $tableParams) }}" class="text-decoration-none text-dark">
                             <div class="card h-100 border-0 shadow-sm">
                                 <div class="card-body">
                                     <span class="badge bg-secondary mb-2">Meja</span>
                                     <h5 class="card-title mb-1">{{ $namaMeja }}</h5>
-                                    <p class="card-text text-muted mb-0">Kapasitas: {{ $kapasitasMeja }} orang • Klik untuk booking</p>
+                                    <p class="card-text text-muted mb-0">
+                                        Kapasitas: {{ $kapasitasMeja }} orang • Klik untuk booking
+                                    </p>
                                 </div>
                             </div>
                         </a>
@@ -60,8 +107,7 @@
                 @endforeach
             @else
                 <div class="col-md-6">
-                    <a href="{{ route('bookings.index', ['table_label' => 'Meja A1', 'choice_name' => 'Meja A1']) }}"
-                       class="text-decoration-none text-dark">
+                    <a href="{{ route('bookings.index', ['table_label' => 'Meja A1', 'choice_name' => 'Meja A1']) }}" class="text-decoration-none text-dark">
                         <div class="card h-100 border-0 shadow-sm">
                             <div class="card-body">
                                 <span class="badge bg-secondary mb-2">Meja</span>
@@ -72,8 +118,7 @@
                     </a>
                 </div>
                 <div class="col-md-6">
-                    <a href="{{ route('bookings.index', ['table_label' => 'Meja B2', 'choice_name' => 'Meja B2']) }}"
-                       class="text-decoration-none text-dark">
+                    <a href="{{ route('bookings.index', ['table_label' => 'Meja B2', 'choice_name' => 'Meja B2']) }}" class="text-decoration-none text-dark">
                         <div class="card h-100 border-0 shadow-sm">
                             <div class="card-body">
                                 <span class="badge bg-secondary mb-2">Meja</span>
@@ -96,8 +141,7 @@
                         $kapasitasRuangan = $room->capacity ?? $room->kapasitas ?? null;
                     @endphp
                     <div class="col-md-6">
-                        <a href="{{ route('bookings.index', ['room_id' => $room->id, 'choice_name' => $namaRuangan]) }}"
-                           class="text-decoration-none text-dark">
+                        <a href="{{ route('bookings.index', ['room_id' => $room->id, 'choice_name' => $namaRuangan]) }}" class="text-decoration-none text-dark">
                             <div class="card h-100 border-0 shadow-sm">
                                 <div class="card-body">
                                     <span class="badge bg-success mb-2">Ruangan</span>
@@ -115,8 +159,7 @@
                 @endforeach
             @else
                 <div class="col-md-6">
-                    <a href="{{ route('bookings.index', ['choice_name' => 'VIP Room 1']) }}"
-                       class="text-decoration-none text-dark">
+                    <a href="{{ route('bookings.index', ['choice_name' => 'VIP Room 1']) }}" class="text-decoration-none text-dark">
                         <div class="card h-100 border-0 shadow-sm">
                             <div class="card-body">
                                 <span class="badge bg-success mb-2">Ruangan</span>
@@ -127,8 +170,7 @@
                     </a>
                 </div>
                 <div class="col-md-6">
-                    <a href="{{ route('bookings.index', ['choice_name' => 'Meeting Lounge']) }}"
-                       class="text-decoration-none text-dark">
+                    <a href="{{ route('bookings.index', ['choice_name' => 'Meeting Lounge']) }}" class="text-decoration-none text-dark">
                         <div class="card h-100 border-0 shadow-sm">
                             <div class="card-body">
                                 <span class="badge bg-success mb-2">Ruangan</span>
@@ -144,9 +186,17 @@
 </div>
 
 <script>
-    function toggleChoices() {
+    function toggleChoices(restoName) {
         const section = document.getElementById('choicesSection');
-        section.style.display = section.style.display === 'none' ? 'block' : 'none';
+        const title = document.getElementById('selectedRestoTitle');
+        const currentResto = title.textContent;
+
+        if (section.style.display === 'none' || currentResto !== restoName) {
+            title.textContent = restoName;
+            section.style.display = 'block';
+        } else {
+            section.style.display = 'none';
+        }
     }
 </script>
 @endsection
