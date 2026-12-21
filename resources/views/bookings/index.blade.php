@@ -1,4 +1,4 @@
-@extends('rooms.layout')
+@extends('layouts.app')
 
 @section('content')
 @php

@@ -7,8 +7,16 @@ namespace App\Http\Controllers;
 
 class RoomController extends Controller
 {
-    public function index(){
-        $rooms = Room::latest()->get();
+    public function index(Request $request){
+        $rooms = Room::withCount([
+            'tables',
+            'tables as occupied_tables_count' => fn ($q) => $q->whereIn('status', ['terisi', 'dipesan']),
+        ])->latest()->get();
+
+        if ($request->wantsJson()) {
+            return response()->json(['data' => $rooms]);
+        }
+
         return view('rooms.index',compact('rooms'));
     }
 
@@ -17,18 +25,30 @@ class RoomController extends Controller
     }
 
     public function store(Request $request){
-        $request->validate([
+        $validated = $request->validate([
             'nama_ruangan'=>'required|string|max:255',
             'kapasitas'=> 'required|integer|min:1',
             'deskripsi'=>'nullable|string',
             'status'=>'required|in:tersedia,penuh',
         ]);
 
-        Room::create($request->all());
-        return redirect()->route('rooms.index')->with('success','Data ruanagan berhasil ditambahkan');
+        $room = Room::create($validated);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message' => 'Data ruangan berhasil ditambahkan',
+                'data' => $room,
+            ], 201);
+        }
+
+        return redirect()->route('rooms.index')->with('success','Data ruangan berhasil ditambahkan');
     }
 
-    public function show(Room $room){
+    public function show(Request $request, Room $room){
+        if ($request->wantsJson()) {
+            return response()->json(['data' => $room]);
+        }
+
         return view('rooms.show', compact('room'));
     }
 
@@ -37,19 +57,32 @@ class RoomController extends Controller
     }
 
     public function update(Request $request, Room $room){
-        $request->validate([
+        $validated = $request->validate([
             'nama_ruangan'=>'required|string|max:255',
             'kapasitas'=>'required|integer|min:1',
             'deskripsi'=>'nullable|string',
             'status'=>'required|in:tersedia,penuh',
         ]);
 
-        $room->update($request->all());
-        return redirect()->route('rooms.index')->with('success','Data ruanagan berhasil diperbarui');
+        $room->update($validated);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message' => 'Data ruangan berhasil diperbarui',
+                'data' => $room->fresh(),
+            ]);
+        }
+
+        return redirect()->route('rooms.index')->with('success','Data ruangan berhasil diperbarui');
     }
 
     public function destroy(Room $room){
         $room->delete();
+
+        if ($request->wantsJson()) {
+            return response()->json(['message' => 'Data ruangan berhasil dihapus.']);
+        }
+
         return redirect()->route('rooms.index')->with('success','Data ruangan berhasil dihapus.');
     }
 }
