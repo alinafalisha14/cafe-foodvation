@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\RoomController;
+use App\Http\Controllers\KelolaMejaController;
 use Illuminate\Support\Facades\Route;
 
 // Auth API (publik)
@@ -36,16 +37,17 @@ Route::middleware('auth:sanctum')->group(function () {
         // 1. Menus
         Route::get('/menus', [MenuController::class, 'index']);
         Route::post('/menus', [MenuController::class, 'store']);
-        Route::put('/menus/{id}', [MenuController::class, 'update']);
+        Route::put('/menus/{menu}', [MenuController::class, 'update']);
 
         // 2. Rooms
         Route::get('/rooms', [RoomController::class, 'index']);
         Route::post('/rooms', [RoomController::class, 'store']);
-        Route::put('/rooms/{id}', [RoomController::class, 'update']);
+        Route::put('/rooms/{room}', [RoomController::class, 'update']);
 
         // 3. Tables (TODO: sesuaikan nama controller/method meja milik Hani)
-        Route::get('/tables', [RoomController::class, 'tablesIndex']);
-        Route::post('/tables', [RoomController::class, 'tablesStore']);
-        Route::delete('/tables/{id}', [RoomController::class, 'tablesDestroy']);
+        Route::get('/kelola-mejass', [KelolaMejaController::class, 'Index']);
+        Route::post('/kelola-mejas', [KelolaMejaController::class, 'Store']);
+        Route::put('/kelola-mejas/{kelolaMeja}', [KelolaMejaController::class, 'update']);
+        Route::delete('/kelola-mejas/{kelolaMeja}', [KelolaMejaController::class, 'destroy']);
     });
 });
