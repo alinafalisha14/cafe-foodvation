@@ -5,7 +5,9 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h3 class="mb-0">Beranda Restoran</h3>
-            <small class="text-muted">Halo, {{ auth()->user()->name }} — pilih restoran untuk melihat meja & ruangan.</small>
+            <small class="text-muted">
+                Halo, {{ auth()->user()?->name ?? 'Pelanggan' }} — pilih restoran untuk melihat meja & ruangan.
+            </small>
         </div>
         <div class="d-flex gap-2">
             <a href="{{ route('bookings.index') }}" class="btn btn-outline-primary btn-sm">Riwayat Booking</a>
@@ -19,7 +21,17 @@
     {{-- 1. CARD RESTORAN --}}
     <div class="row mb-4">
         <div class="col-md-6 col-lg-5">
-            <div id="restoCard" class="card shadow-sm border-primary" style="cursor: pointer;" onclick="toggleChoices()">
+            <div
+                id="restoCard"
+                role="button"
+                tabindex="0"
+                aria-expanded="false"
+                aria-controls="choicesSection"
+                class="card shadow-sm border-primary"
+                style="cursor: pointer;"
+                onclick="toggleChoices()"
+                onkeydown="handleRestoKeydown(event)"
+            >
                 <div class="card-body">
                     <span class="badge bg-primary mb-2">Restoran</span>
                     <h4 class="card-title mb-1">Cafe Foodvation</h4>
@@ -44,15 +56,21 @@
                     @php
                         $namaMeja = $table->name ?? $table->nama_meja ?? $table->nomor_meja ?? ('Meja #' . $table->id);
                         $kapasitasMeja = $table->capacity ?? $table->kapasitas ?? 2;
+                        $tableParams = ['table_label' => $namaMeja, 'choice_name' => $namaMeja];
+                        if (isset($table->id)) {
+                            $tableParams['table_id'] = $table->id;
+                        }
                     @endphp
                     <div class="col-md-6">
-                        <a href="{{ route('bookings.index', ['table_label' => $namaMeja, 'choice_name' => $namaMeja]) }}"
+                        <a href="{{ route('bookings.index', $tableParams) }}"
                            class="text-decoration-none text-dark">
                             <div class="card h-100 border-0 shadow-sm">
                                 <div class="card-body">
                                     <span class="badge bg-secondary mb-2">Meja</span>
                                     <h5 class="card-title mb-1">{{ $namaMeja }}</h5>
-                                    <p class="card-text text-muted mb-0">Kapasitas: {{ $kapasitasMeja }} orang • Klik untuk booking</p>
+                                    <p class="card-text text-muted mb-0">
+                                        Kapasitas: {{ $kapasitasMeja }} orang • Klik untuk booking
+                                    </p>
                                 </div>
                             </div>
                         </a>
@@ -146,7 +164,20 @@
 <script>
     function toggleChoices() {
         const section = document.getElementById('choicesSection');
-        section.style.display = section.style.display === 'none' ? 'block' : 'none';
+        const card = document.getElementById('restoCard');
+        const isHidden = section.style.display === 'none';
+
+        section.style.display = isHidden ? 'block' : 'none';
+        if (card) {
+            card.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+        }
+    }
+
+    function handleRestoKeydown(event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            toggleChoices();
+        }
     }
 </script>
 @endsection
