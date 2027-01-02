@@ -8,17 +8,29 @@ use Illuminate\Support\Facades\Auth;
 
 class FavoriteController extends Controller
 {
-    // GET /favorites - Menampilkan daftar restoran favorit milik user
-    public function index()
+    private function wantsJson(Request $request): bool
+    {
+        return $request->expectsJson() || $request->is('api/*');
+    }
+
+    // GET /favorites atau GET /api/favorites
+    public function index(Request $request)
     {
         $favorites = Favorite::where('user_id', Auth::id())
             ->latest()
             ->get();
 
+        if ($this->wantsJson($request)) {
+            return response()->json([
+                'message' => 'Daftar favorit berhasil diambil.',
+                'data' => $favorites,
+            ]);
+        }
+
         return view('favorites.index', compact('favorites'));
     }
 
-    // POST /favorites - Menambahkan restoran ke favorit
+    // POST /favorites atau POST /api/favorites
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -26,7 +38,7 @@ class FavoriteController extends Controller
             'restaurant_desc' => 'nullable|string|max:255',
         ]);
 
-        Favorite::firstOrCreate(
+        $favorite = Favorite::firstOrCreate(
             [
                 'user_id' => Auth::id(),
                 'restaurant_name' => $validated['restaurant_name'],
@@ -36,19 +48,43 @@ class FavoriteController extends Controller
             ]
         );
 
-        return back()->with('success', $validated['restaurant_name'] . ' ditambahkan ke favorit.');
+        $statusCode = $favorite->wasRecentlyCreated ? 201 : 200;
+        $message = $validated['restaurant_name'] . ' ditambahkan ke favorit.';
+
+        if ($this->wantsJson($request)) {
+            return response()->json([
+                'message' => $message,
+                'data' => $favorite,
+            ], $statusCode);
+        }
+
+        return back()->with('success', $message);
     }
 
-    // DELETE /favorites/{favorite} - Menghapus restoran dari favorit
-    public function destroy(Favorite $favorite)
+    // DELETE /favorites/{favorite} atau DELETE /api/favorites/{favorite}
+    public function destroy(Request $request, Favorite $favorite)
     {
-        if ($favorite->user_id !== Auth::id()) {
+        if ((int) $favorite->user_id !== (int) Auth::id()) {
+            if ($this->wantsJson($request)) {
+                return response()->json([
+                    'message' => 'Anda tidak berhak menghapus favorit ini.',
+                ], 403);
+            }
+
             abort(403, 'Anda tidak berhak menghapus favorit ini.');
         }
 
         $name = $favorite->restaurant_name;
         $favorite->delete();
 
-        return back()->with('success', $name . ' dihapus dari favorit.');
+        $message = $name . ' dihapus dari favorit.';
+
+        if ($this->wantsJson($request)) {
+            return response()->json([
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
 }
