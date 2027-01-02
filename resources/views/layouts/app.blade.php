@@ -3,7 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'FOODVATION Admin')</title>
+    @php
+        $user = auth()->user();
+        $role = $user->role ?? null;
+        $isAdmin = in_array($role, ['admin', 'admin_resto'], true);
+        $isCustomer = in_array($role, ['pelanggan', 'customer'], true);
+
+        $roleLabel = $isAdmin
+            ? 'Admin'
+            : ($isCustomer ? 'Pelanggan' : 'Guest');
+
+        $homeUrl = $isAdmin
+            ? (Route::has('dashboard') ? route('dashboard') : url('/dashboard'))
+            : (Route::has('customer.home') ? route('customer.home') : url('/'));
+    @endphp
+    <title>@yield('title', 'FOODVATION ' . $roleLabel)</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         :root {
@@ -83,8 +97,10 @@
     <nav class="navbar navbar-expand-lg fv-navbar navbar-dark py-3 mb-4">
         <div class="container">
             <div class="d-flex align-items-center gap-2 me-4">
-                <a class="navbar-brand fw-bold mb-0" href="{{ route('dashboard') }}">FOODVATION</a>
-                <span class="fv-badge">Admin</span>
+                <a class="navbar-brand fw-bold mb-0" href="{{ $homeUrl }}">
+                    FOODVATION
+                </a>
+                <span class="fv-badge">{{ $roleLabel }}</span>
             </div>
 
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#fvNav">
@@ -93,24 +109,62 @@
 
             <div class="collapse navbar-collapse" id="fvNav">
                 <ul class="nav nav-pills me-auto gap-1 my-2 my-lg-0">
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">Dashboard</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('menus.*') ? 'active' : '' }}" href="{{ route('menus.index') }}">Menus</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('rooms.*') ? 'active' : '' }}" href="{{ route('rooms.index') }}">Rooms</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('kelola-mejas.*') ? 'active' : '' }}" href="{{ route('kelola-mejas.index') }}">Kelola Meja</a>
-                    </li>
+                    @if ($isAdmin)
+                        @if (Route::has('dashboard'))
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">Dashboard</a>
+                            </li>
+                        @endif
+                        @if (Route::has('menus.index'))
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('menus.*') ? 'active' : '' }}" href="{{ route('menus.index') }}">Menus</a>
+                            </li>
+                        @endif
+                        @if (Route::has('rooms.index'))
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('rooms.*') ? 'active' : '' }}" href="{{ route('rooms.index') }}">Rooms</a>
+                            </li>
+                        @endif
+                        @if (Route::has('kelola-mejas.index'))
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('kelola-mejas.*') ? 'active' : '' }}" href="{{ route('kelola-mejas.index') }}">Kelola Meja</a>
+                            </li>
+                        @endif
+                    @elseif ($isCustomer)
+                        @if (Route::has('customer.home'))
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('customer.home') ? 'active' : '' }}" href="{{ route('customer.home') }}">Home</a>
+                            </li>
+                        @endif
+                        @if (Route::has('bookings.index'))
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('bookings.*') ? 'active' : '' }}" href="{{ route('bookings.index') }}">Booking</a>
+                            </li>
+                        @endif
+                        @if (Route::has('favorites.index'))
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('favorites.*') ? 'active' : '' }}" href="{{ route('favorites.index') }}">Favorit</a>
+                            </li>
+                        @endif
+                        @if (Route::has('reviews.index'))
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('reviews.*') ? 'active' : '' }}" href="{{ route('reviews.index') }}">Review</a>
+                            </li>
+                        @endif
+                    @endif
                 </ul>
 
-                <form action="{{ route('logout') }}" method="POST" class="d-flex">
-                    @csrf
-                    <button type="submit" class="btn btn-sm btn-warning fw-semibold">Logout</button>
-                </form>
+                @auth
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="text-white-50 small d-none d-lg-inline">{{ $user->name }}</span>
+                        @if (Route::has('logout'))
+                            <form action="{{ route('logout') }}" method="POST" class="d-flex mb-0">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-warning fw-semibold">Logout</button>
+                            </form>
+                        @endif
+                    </div>
+                @endauth
             </div>
         </div>
     </nav>

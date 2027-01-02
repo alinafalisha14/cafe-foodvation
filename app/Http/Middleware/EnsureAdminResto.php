@@ -16,12 +16,24 @@ class EnsureAdminResto
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
+        $isApiRequest = $request->expectsJson() || $request->is('api/*');
 
         if (! $user){
+            if ($isApiRequest) {
+                return response()->json(['message' => 'Unauthenticated.'], 401);
+            }
             return redirect()->route('login');
         }
 
-        if ($user->role !== 'admin_resto'){
+        $role = strtolower(trim((string) $user->role));
+
+        if ($role !== 'admin_resto') {
+            if ($isApiRequest) {
+                return response()->json([
+                    'message' => 'Hanya admin restoran yang boleh mengakses endpoint ini.',
+                ], 403);
+            }
+
             abort(403, 'Hanya admin restoran yang boleh mengakses halaman ini.');
         }
 

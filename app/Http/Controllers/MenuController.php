@@ -29,6 +29,10 @@ class MenuController extends Controller
     // 3. STORE (nyimpen data baru ke database)
     public function store(Request $request)
     {
+        $request->merge([
+            'status' => strtolower(trim((string) $request->input('status'))),
+        ]);
+
         $validated = $request->validate([
             'nama_menu' => 'required|string|max:255',
             'kategori' => 'required|string|max:255',
@@ -58,6 +62,10 @@ class MenuController extends Controller
     // 5. UPDATE data di database
     public function update(Request $request, Menu $menu)
     {
+        $request->merge([
+            'status' => strtolower(trim((string) $request->input('status'))),
+        ]);
+        
         $validated = $request->validate([
             'nama_menu' => 'required|string|max:255',
             'kategori' => 'required|string|max:255',

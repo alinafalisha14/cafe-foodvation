@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Favorite;
 use App\Models\Room;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -10,16 +12,29 @@ class CustomerHomeController extends Controller
 {
     public function index()
     {
-        // Ambil maksimal 2 ruangan dari tabel rooms (jika sudah ada)
         $rooms = (class_exists(Room::class) && Schema::hasTable('rooms'))
-            ? Room::take(2)->get()
+            ? Room::orderBy('id')->take(2)->get()
             : collect();
 
-        // Ambil maksimal 2 meja dari tabel tables (jika Hani sudah bikin), kalau belum ada pakai koleksi kosong
         $tables = Schema::hasTable('tables')
-            ? DB::table('tables')->take(2)->get()
+            ? DB::table('tables')->orderBy('id')->take(2)->get()
             : collect();
 
-        return view('customer.home', compact('rooms', 'tables'));
+        $restaurants = [
+            [
+                'name' => 'Cafe Foodvation',
+                'desc' => 'Kopi & ruang santai untuk kerja atau kumpul.',
+            ],
+            [
+                'name' => 'Foodvation Bistro',
+                'desc' => 'Restoran keluarga dengan area privat & menu hangat.',
+            ],
+        ];
+
+        $favoritesByName = (class_exists(Favorite::class) && Schema::hasTable('favorites'))
+            ? Favorite::where('user_id', Auth::id())->get()->keyBy('restaurant_name')
+            : collect();
+
+        return view('customer.home', compact('rooms', 'tables', 'restaurants', 'favoritesByName'));
     }
 }
