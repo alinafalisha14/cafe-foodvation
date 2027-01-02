@@ -42,15 +42,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/menus', [MenuController::class, 'index']);
         Route::post('/menus', [MenuController::class, 'store']);
         Route::put('/menus/{menu}', [MenuController::class, 'update']);
+        Route::delete('/menus/{menu}', [MenuController::class, 'destroy']);
 
         // 2. Rooms
         Route::get('/rooms', [RoomController::class, 'index']);
         Route::post('/rooms', [RoomController::class, 'store']);
         Route::put('/rooms/{room}', [RoomController::class, 'update']);
+        Route::delete('/rooms/{room}', [RoomController::class, 'destroy']);
 
         // 3. Tables (TODO: sesuaikan nama controller/method meja milik Hani)
-        Route::get('/kelola-mejas', [KelolaMejaController::class, 'Index']);
-        Route::post('/kelola-mejas', [KelolaMejaController::class, 'Store']);
+        Route::get('/kelola-mejas', [KelolaMejaController::class, 'index']);
+        Route::post('/kelola-mejas', [KelolaMejaController::class, 'store']);
         Route::put('/kelola-mejas/{kelolaMeja}', [KelolaMejaController::class, 'update']);
         Route::delete('/kelola-mejas/{kelolaMeja}', [KelolaMejaController::class, 'destroy']);
     });
