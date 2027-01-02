@@ -84,6 +84,7 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required'],
+            'device_name' => ['nullable', 'string', 'max:100'],
         ]);
 
         $user = User::where('email', $credentials['email'])->first();
@@ -102,9 +103,13 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $user->tokens()->where('name', 'postman')->delete();
+        $tokenName = trim((string) (
+            $credentials['device_name']
+            ?? $request->header('X-Device-Name')
+            ??'flutter-app'
+        ));
 
-        $token = $user->createToken('postman')->plainTextToken;
+        $token = $user->createToken($tokenName !== '' ? $tokenName : 'flutter-app')->plainTextToken;
 
         return response()->json([
             'message' => 'Login berhasil!',
