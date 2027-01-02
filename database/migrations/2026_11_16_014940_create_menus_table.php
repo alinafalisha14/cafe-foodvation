@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('kategori');
             $table->integer('harga');
             $table->string('deskripsi')->nullable();
+            $table->enum('status', ['tersedia', 'habis'])->default('tersedia');
             $table->timestamps();
         });
     }

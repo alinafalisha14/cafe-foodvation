@@ -76,7 +76,7 @@ class RoomController extends Controller
         return redirect()->route('rooms.index')->with('success','Data ruangan berhasil diperbarui');
     }
 
-    public function destroy(Room $room){
+    public function destroy(Request $request, Room $room){
         $room->delete();
 
         if ($request->wantsJson()) {
