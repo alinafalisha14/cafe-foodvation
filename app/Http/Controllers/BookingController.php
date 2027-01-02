@@ -153,6 +153,37 @@ class BookingController extends Controller
             ->with('success', 'Booking berhasil dibuat.');
     }
 
+    public function update(Request $request, Booking $booking)
+{
+    if ((int) $booking->user_id !== (int) $request->user()->id) {
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
+        abort(403);
+    }
+
+    $validated = $request->validate([
+        'room_id'         => ['nullable', 'integer', 'exists:rooms,id'],
+        'nama_pemesan'    => ['sometimes', 'string', 'max:255'],
+        'tanggal_booking' => ['sometimes', 'date'],
+        'jam_mulai'       => ['sometimes', 'date_format:H:i,H:i:s'],
+        'jam_selesai'     => ['sometimes', 'date_format:H:i,H:i:s', 'after:jam_mulai'],
+        'jumlah_orang'    => ['sometimes', 'integer', 'min:1'],
+        'catatan'         => ['nullable', 'string', 'max:500'],
+    ]);
+
+    $booking->update($validated);
+
+    if ($request->expectsJson() || $request->is('api/*')) {
+        return response()->json([
+            'message' => 'Booking berhasil diperbarui.',
+            'data'    => $booking->fresh(),
+        ]);
+    }
+
+    return back()->with('success', 'Booking berhasil diperbarui.');
+}
+
 public function destroy(Request $request, Booking $booking)
 {
     if ((int) $booking->user_id !== (int) Auth::id()) {

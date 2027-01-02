@@ -20,11 +20,15 @@ Route::middleware('auth:sanctum')->group(function () {
         // 1. Bookings
         Route::get('/bookings', [BookingController::class, 'index']);
         Route::post('/bookings', [BookingController::class, 'store']);
+        Route::put('/bookings/{booking}', [BookingController::class, 'update']);
+        Route::patch('/bookings/{booking}', [BookingController::class, 'update']);
         Route::delete('/bookings/{booking}', [BookingController::class, 'destroy']);
 
         // 2. Favorites (TODO: sesuaikan nama controller/method kamu)
         Route::get('/favorites', [FavoriteController::class, 'index']);
         Route::post('/favorites', [FavoriteController::class, 'store']);
+        Route::put('/favorites/{favorite}', [FavoriteController::class, 'update']);
+        Route::patch('/favorites/{favorite}', [FavoriteController::class, 'update']);
         Route::delete('/favorites/{favorite}', [FavoriteController::class, 'destroy']);
 
         // 3. Reviews (TODO: sesuaikan nama controller/method review kamu)

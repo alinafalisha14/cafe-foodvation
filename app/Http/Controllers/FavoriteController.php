@@ -61,6 +61,33 @@ class FavoriteController extends Controller
         return back()->with('success', $message);
     }
 
+    // PUT
+    public function update(Request $request, Favorite $favorite)
+{
+    if ((int) $favorite->user_id !== (int) $request->user()->id) {
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
+        abort(403);
+    }
+
+    $validated = $request->validate([
+        'restaurant_name' => ['sometimes', 'string', 'max:255'],
+        'restaurant_desc' => ['nullable', 'string', 'max:1000'],
+    ]);
+
+    $favorite->update($validated);
+
+    if ($request->expectsJson() || $request->is('api/*')) {
+        return response()->json([
+            'message' => 'Favorit berhasil diperbarui.',
+            'data'    => $favorite->fresh(),
+        ]);
+    }
+
+    return back()->with('success', 'Favorit berhasil diperbarui.');
+}
+
     // DELETE /favorites/{favorite} atau DELETE /api/favorites/{favorite}
     public function destroy(Request $request, Favorite $favorite)
     {
