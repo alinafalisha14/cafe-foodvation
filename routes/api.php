@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\MenuController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\KelolaMejaController;
 use Illuminate\Support\Facades\Route;
@@ -18,17 +20,19 @@ Route::middleware('auth:sanctum')->group(function () {
         // 1. Bookings
         Route::get('/bookings', [BookingController::class, 'index']);
         Route::post('/bookings', [BookingController::class, 'store']);
-        Route::delete('/bookings/{id}', [BookingController::class, 'destroy']);
+        Route::delete('/bookings/{booking}', [BookingController::class, 'destroy']);
 
         // 2. Favorites (TODO: sesuaikan nama controller/method kamu)
-        Route::get('/favorites', [BookingController::class, 'favoritesIndex']);
-        Route::post('/favorites', [BookingController::class, 'favoritesStore']);
-        Route::delete('/favorites/{id}', [BookingController::class, 'favoritesDestroy']);
+        Route::get('/favorites', [FavoriteController::class, 'index']);
+        Route::post('/favorites', [FavoriteController::class, 'store']);
+        Route::delete('/favorites/{favorite}', [FavoriteController::class, 'destroy']);
 
         // 3. Reviews (TODO: sesuaikan nama controller/method review kamu)
-        Route::get('/reviews', [BookingController::class, 'reviewsIndex']);
-        Route::post('/reviews', [BookingController::class, 'reviewsStore']);
-        Route::put('/reviews/{id}', [BookingController::class, 'reviewsUpdate']);
+        Route::get('/reviews', [ReviewController::class, 'index']);
+        Route::post('/reviews', [ReviewController::class, 'store']);
+        Route::put('/reviews/{review}', [ReviewController::class, 'update']);
+        Route::patch('/reviews/{review}', [ReviewController::class, 'update']);
+        Route::delete('/reviews/{review}', [ReviewController::class, 'destroy']);
     });
 
     // Role Admin Resto (Hani: 3 endpoint x 3 method = 9)
